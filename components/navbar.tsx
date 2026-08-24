@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { Menu, X, Zap } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 const links = [
   { href: '/', label: 'Home' },
@@ -19,11 +19,9 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 px-4 pt-3">
       <nav className="glass-strong max-w-6xl mx-auto rounded-2xl px-4 py-2.5 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-bold text-lg">
-          <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary-light grid place-items-center text-white">
-            <Zap size={18} />
-          </span>
-          qodirs<span className="text-primary">.my.id</span>
+        <Link href="/" className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.jpg" alt="Qodirs" className="h-9 rounded-xl" />
         </Link>
 
         {/* Desktop */}

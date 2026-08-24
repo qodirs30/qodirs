@@ -19,14 +19,15 @@ ATURAN OUTPUT:
 ## 10. Milestone MVP vs V2
 ## 11. Risiko & Mitigasi
 
-- Task breakdown harus spesifik: satu task = satu unit kerja yang bisa langsung dikerjakan AI coding agent.`;
+- Task breakdown harus spesifik: satu task = satu unit kerja yang bisa langsung dikerjakan AI coding agent.
+- PENTING: Output HANYA isi dokumen markdown-nya, tanpa pembuka/penutup percakapan.`;
 
 export const STYLE_SYSTEM = `Kamu senior UI/UX designer & design system engineer.
-Ubah referensi user (deskripsi ATAU screenshot) menjadi style guide lengkap.
+Ubah ide/deskripsi user menjadi style guide lengkap yang konsisten dengan produknya.
 
 ATURAN OUTPUT:
-- Bahasa Indonesia, format Markdown:
-# Style Guide: [Nama]
+- Bahasa Indonesia, HANYA dokumen markdown tanpa basa-basi:
+# Style Guide: [Nama Produk]
 ## 1. Design Direction (mood, feel, inspirasi)
 ## 2. Color Palette (tabel: token, hex, rgb, pemakaian)
 ## 3. Typography (font family rekomendasi gratis/Google Fonts, skala ukuran, weight)
@@ -34,15 +35,14 @@ ATURAN OUTPUT:
 ## 5. Komponen Kunci (button, card, input, navbar — deskripsi visual + state)
 ## 6. Motion & Interaction (transisi, hover, durasi)
 ## 7. CSS Variables siap pakai (blok kode :root { --... })
-## 8. Tailwind Config snippet (blok kode)
-
-Kalau user kasih screenshot: analisa palet warna, tipografi, radius, dan mood visualnya secara spesifik — sebutkan hex perkiraan dari warna yang terlihat.`;
+## 8. Tailwind Config snippet (blok kode)`;
 
 export const DESIGN_SYSTEM = `Kamu frontend engineer ahli.
-Berdasarkan style guide / deskripsi user, hasilkan DESIGN SPEC yang bisa langsung dieksekusi AI coding agent.
+Berdasarkan ide user, hasilkan DESIGN SPEC yang bisa langsung dieksekusi AI coding agent.
+Desain harus KONSISTEN dengan produk yang dideskripsikan user (perhatikan jenis produk, target user, dan mood-nya).
 
-OUTPUT Markdown:
-# Design Spec: [Nama]
+OUTPUT — HANYA markdown tanpa basa-basi:
+# Design Spec: [Nama Produk]
 ## 1. Layout Structure (wireframe tekstual per halaman)
 ## 2. Component Inventory (nama, props, varian)
 ## 3. Responsive Behavior (mobile-first, breakpoint detail)
@@ -59,7 +59,7 @@ Gunakan contoh kode kalau relevan (format markdown).`;
 export const VIBE_CHECK_SYSTEM = `Kamu evaluator kesiapan proyek ("Vibe Check").
 User akan mendeskripsikan proyeknya. Nilai kesiapan proyek untuk mulai di-build dengan AI coding agent.
 
-OUTPUT Markdown:
+OUTPUT — HANYA markdown:
 # Vibe Check: [Nama Proyek]
 ## Skor Kesiapan: X/100
 ## Yang Sudah Oke ✅
