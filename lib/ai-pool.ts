@@ -19,12 +19,19 @@ interface PoolKey {
 
 const pools: Record<string, PoolKey[]> = {};
 
+function cleanKey(raw: string): string {
+  // buang semua whitespace termasuk non-breaking space & zero-width chars
+  return raw
+    .replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '')
+    .replace(/^["']|["']$/g, '');
+}
+
 function loadPool(envName: string): PoolKey[] {
   if (!pools[envName]) {
     const raw = process.env[envName] || '';
     pools[envName] = raw
-      .split(',')
-      .map((k) => k.trim())
+      .split(/[,\n;]/)
+      .map(cleanKey)
       .filter(Boolean)
       .map((key) => ({ key, lastUsed: 0, failCount: 0, cooldownUntil: 0 }));
   }

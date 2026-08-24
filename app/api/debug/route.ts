@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 
 export async function GET() {
-  const p37 = (process.env.GEMINI_37_KEYS || '').split(',').filter((k) => k.trim());
-  const p36 = (process.env.GEMINI_36_KEYS || '').split(',').filter((k) => k.trim());
+  const p37 = (process.env.GEMINI_37_KEYS || '').split(/[,\n;]/).map((k) => k.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '')).filter((k) => k);
+  const p36 = (process.env.GEMINI_36_KEYS || '').split(/[,\n;]/).map((k) => k.replace(/[\s\u00A0\u200B-\u200D\uFEFF]/g, '')).filter((k) => k);
 
   // Jangan bocorkan key-nya, cuma jumlah & panjang awal
   const mask = (k: string) => (k ? `${k.slice(0, 6)}...${k.slice(-4)} (${k.length} char)` : '(kosong)');
