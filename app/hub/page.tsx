@@ -4,38 +4,85 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { marked } from 'marked';
 import {
-  FileText, Palette, MessageCircle, Sparkles, Send,
-  Copy, Download, Paperclip, Loader2,
+  FileText, Palette, LayoutTemplate, MessageCircle, Sparkles, Send,
+  Copy, Download, Paperclip, Loader2, Package,
 } from 'lucide-react';
 
 const MODES = [
+  { id: 'pack', label: '⚡ Prompt Pack', icon: Package },
   { id: 'prd', label: 'PRD', icon: FileText },
   { id: 'style', label: 'Style Guide', icon: Palette },
-  { id: 'design', label: 'Design Spec', icon: Palette },
+  { id: 'design', label: 'Design Spec', icon: LayoutTemplate },
   { id: 'mentor', label: 'Mentor AI', icon: MessageCircle },
   { id: 'vibecheck', label: 'Vibe Check', icon: Sparkles },
 ] as const;
 
 type ModeId = (typeof MODES)[number]['id'];
 
+interface PackDocs {
+  prd: string;
+  style: string;
+  design: string;
+}
+
 interface Msg {
   role: 'user' | 'model';
   text: string;
 }
+
+const PACK_TABS = [
+  { id: 'prd' as const, label: '📄 PRD', file: 'prd' },
+  { id: 'style' as const, label: '🎨 Style Guide', file: 'style-guide' },
+  { id: 'design' as const, label: '📐 Design Spec', file: 'design-spec' },
+];
 
 function Markdown({ text }: { text: string }) {
   const html = marked.parse(text, { async: false }) as string;
   return <div className="md-body" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+function CopyBtn({ getText }: { getText: () => string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button
+      onClick={async () => {
+        await navigator.clipboard.writeText(getText());
+        setOk(true);
+        setTimeout(() => setOk(false), 1500);
+      }}
+      className="glass rounded-full px-3 py-1.5 text-xs font-medium hover:bg-white flex items-center gap-1"
+    >
+      <Copy size={13} /> {ok ? 'Tersalin!' : 'Copy'}
+    </button>
+  );
+}
+
+function DownloadBtn({ text, filename }: { text: string; filename: string }) {
+  return (
+    <button
+      onClick={() => {
+        const blob = new Blob([text], { type: 'text/markdown' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${filename}.md`;
+        a.click();
+      }}
+      className="glass rounded-full px-3 py-1.5 text-xs font-medium hover:bg-white flex items-center gap-1"
+    >
+      <Download size={13} /> .md
+    </button>
+  );
+}
+
 function HubInner() {
   const params = useSearchParams();
-  const [mode, setMode] = useState<ModeId>('prd');
+  const [mode, setMode] = useState<ModeId>('pack');
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pack, setPack] = useState<PackDocs | null>(null);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
-  const [modelUsed, setModelUsed] = useState('');
+  const [activeTab, setActiveTab] = useState<'prd' | 'style' | 'design'>('prd');
 
   // Chat mentor state
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -52,10 +99,6 @@ function HubInner() {
     if (m && MODES.some((x) => x.id === m)) setMode(m);
   }, [params]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
   const onImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -66,10 +109,7 @@ function HubInner() {
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = reader.result as string;
-      setImageData({
-        base64: dataUrl.split(',')[1],
-        mime: file.type,
-      });
+      setImageData({ base64: dataUrl.split(',')[1], mime: file.type });
     };
     reader.readAsDataURL(file);
   };
@@ -82,19 +122,7 @@ function HubInner() {
     reader.readAsText(file);
   };
 
-  const copyResult = useCallback(() => {
-    navigator.clipboard.writeText(result);
-  }, [result]);
-
-  const downloadMd = useCallback(() => {
-    const blob = new Blob([result], { type: 'text/markdown' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${mode}-${Date.now()}.md`;
-    a.click();
-  }, [result, mode]);
-
-  async function callApi(extra: object = {}) {
+  async function callApi(extra: object = {}): Promise<any> {
     setError('');
     setLoading(true);
     try {
@@ -108,8 +136,7 @@ function HubInner() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'Gagal generate');
-      setModelUsed(json.modelUsed);
-      return json.text as string;
+      return json;
     } catch (err: any) {
       setError(err.message);
       return null;
@@ -119,9 +146,18 @@ function HubInner() {
   }
 
   async function handleGenerate() {
-    if (!input.trim() && !imageData) return;
-    const text = await callApi();
-    if (text !== null) setResult(text);
+    if (!input.trim()) return;
+    setPack(null);
+    setResult('');
+    const json = await callApi();
+    if (!json) return;
+
+    if (mode === 'pack' && json.pack) {
+      setPack(json.pack);
+      setActiveTab('prd');
+    } else if (json.text) {
+      setResult(json.text);
+    }
   }
 
   async function handleChat() {
@@ -131,33 +167,40 @@ function HubInner() {
     const history = messages.map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, { role: 'user', text: userMsg }]);
 
-    const text = await callApi({ input: userMsg, history });
+    const json = await callApi({ input: userMsg, history });
     setMessages((prev) => [
       ...prev,
-      { role: 'model', text: text || `⚠️ ${error}` },
+      { role: 'model', text: json?.text || `⚠️ ${error}` },
     ]);
   }
 
   const isChat = mode === 'mentor';
   const placeholder: Record<ModeId, string> = {
-    prd: 'Deskripsiin ide lo... contoh: "Aplikasi kasir buat warung kopi dengan laporan harian"',
-    style: 'Deskripsi vibe desain yang lo mau, ATAU upload screenshot referensi di bawah...',
-    design: 'Style guide / deskripsi yang mau dibikinin design spec...',
+    pack: 'Deskripsi produk lo sekali jalan... contoh: "Aplikasi kasir warung kopi dengan laporan harian dan manajemen stok"',
+    prd: 'Ide produk yang mau dibikinin PRD...',
+    style: 'Deskripsi vibe desain / produk...',
+    design: 'Produk/fitur yang mau dibikinin design spec...',
     mentor: 'Tanya apa aja ke mentor... contoh: "Buat SaaS pake Next.js atau Laravel?"',
     vibecheck: 'Ceritain proyek yang lagi lo rencanain, se-detail mungkin...',
   };
 
+  const activeDoc = pack ? pack[activeTab] : '';
+
   return (
     <div className="max-w-6xl mx-auto px-4 pt-10">
       <h1 className="text-3xl font-extrabold mb-2">Vibe Coding Hub</h1>
-      <p className="text-ink-soft mb-6">Pilih mode, gasin ide lo.</p>
+      <p className="text-ink-soft mb-6">
+        {mode === 'pack'
+          ? 'Satu deskripsi → langsung 3 dokumen: PRD + Style Guide + Design Spec.'
+          : 'Pilih mode, gasin ide lo.'}
+      </p>
 
       {/* Mode selector */}
       <div className="glass rounded-2xl p-1.5 flex flex-wrap gap-1.5 mb-6">
         {MODES.map((m) => (
           <button
             key={m.id}
-            onClick={() => { setMode(m.id); setResult(''); setError(''); }}
+            onClick={() => { setMode(m.id); setResult(''); setPack(null); setError(''); }}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
               mode === m.id
                 ? 'bg-primary text-white shadow-lg shadow-primary/25'
@@ -170,18 +213,17 @@ function HubInner() {
         ))}
       </div>
 
-      {/* Input area */}
-      {!isChat ? (
+      {/* Input area — hidden untuk chat */}
+      {!isChat && (
         <div className="glass-strong rounded-3xl p-5 mb-6">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={placeholder[mode]}
-            rows={5}
+            rows={4}
             className="w-full rounded-2xl border border-slate-200 bg-white/70 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 resize-y"
           />
 
-          {/* Upload row */}
           <div className="flex flex-wrap items-center gap-2 mt-3">
             {(mode === 'style' || mode === 'design') && (
               <>
@@ -215,25 +257,28 @@ function HubInner() {
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex items-center justify-between gap-3">
             {error && <p className="text-sm text-red-500">{error}</p>}
             {loading && (
               <p className="flex items-center gap-2 text-sm shimmer-text font-semibold">
-                <Loader2 className="animate-spin" size={16} /> AI lagi mikir...
+                <Loader2 className="animate-spin" size={16} />
+                {mode === 'pack' ? 'Nge-generate 3 dokumen... (±30 dtk)' : 'AI lagi mikir...'}
               </p>
             )}
             <span className="flex-1" />
             <button
               onClick={handleGenerate}
-              disabled={loading || (!input.trim() && !imageData)}
-              className="btn-liquid rounded-full bg-primary hover:bg-primary-dark disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-8 py-2.5"
+              disabled={loading || !input.trim()}
+              className="btn-liquid rounded-full bg-primary hover:bg-primary-dark disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-8 py-2.5 whitespace-nowrap"
             >
-              Generate ⚡
+              {mode === 'pack' ? 'Generate 3 Dokumen ⚡' : 'Generate ⚡'}
             </button>
           </div>
         </div>
-      ) : (
-        /* CHAT MENTOR */
+      )}
+
+      {/* CHAT MENTOR */}
+      {isChat && (
         <div className="glass-strong rounded-3xl p-5 mb-6 flex flex-col h-[65vh]">
           <div className="flex-1 overflow-y-auto space-y-4 pr-1">
             {messages.length === 0 && (
@@ -245,13 +290,7 @@ function HubInner() {
             )}
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
-                    m.role === 'user'
-                      ? 'bg-primary text-white'
-                      : 'glass'
-                  }`}
-                >
+                <div className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${m.role === 'user' ? 'bg-primary text-white' : 'glass'}`}>
                   {m.role === 'user' ? m.text : <Markdown text={m.text} />}
                 </div>
               </div>
@@ -263,54 +302,87 @@ function HubInner() {
             )}
             <div ref={chatEndRef} />
           </div>
-          <div className="pt-3 border-t border-slate-200/70 mt-3">
-            {error && <p className="text-sm text-red-500 mb-2">{error}</p>}
-            <div className="flex gap-2">
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleChat()}
-                placeholder={placeholder[mode]}
-                className="flex-1 rounded-full border border-slate-200 bg-white/70 px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-              />
-              <button
-                onClick={handleChat}
-                disabled={loading || !input.trim()}
-                className="btn-liquid rounded-full bg-primary text-white p-3.5 disabled:opacity-40"
-                aria-label="Kirim"
-              >
-                <Send size={18} />
-              </button>
-            </div>
+          <div className="pt-3 border-t border-slate-200/70 mt-3 flex gap-2">
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleChat()}
+              placeholder={placeholder[mode]}
+              className="flex-1 rounded-full border border-slate-200 bg-white/70 px-5 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+            <button
+              onClick={handleChat}
+              disabled={loading || !input.trim()}
+              className="btn-liquid rounded-full bg-primary text-white p-3.5 disabled:opacity-40"
+              aria-label="Kirim"
+            >
+              <Send size={18} />
+            </button>
           </div>
         </div>
       )}
 
-      {/* RESULT */}
-      {result && !isChat && (
-        <div className="glass-strong rounded-3xl p-6 relative">
-          <div className="absolute top-4 right-4 flex gap-2 z-10">
+      {/* ====== PROMPT PACK RESULT: 3 tab dokumen ====== */}
+      {pack && mode === 'pack' && (
+        <div className="glass-strong rounded-3xl p-5 sm:p-6">
+          {/* Tabs */}
+          <div className="flex flex-wrap items-center gap-2 mb-5">
+            {PACK_TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                  activeTab === t.id
+                    ? 'bg-primary text-white shadow-md shadow-primary/25'
+                    : 'glass text-ink-soft hover:bg-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+            <span className="flex-1" />
+            <CopyBtn getText={() => activeDoc} />
+            <DownloadBtn
+              text={activeDoc}
+              filename={`${PACK_TABS.find((t) => t.id === activeTab)?.file}-${Date.now()}`}
+            />
+          </div>
+
+          {/* Download semua */}
+          <div className="mb-4 -mt-2">
             <button
-              onClick={copyResult}
-              className="glass rounded-full p-2.5 hover:bg-white text-ink-soft"
-              title="Copy"
+              onClick={() => {
+                PACK_TABS.forEach((t, i) => {
+                  setTimeout(() => {
+                    const blob = new Blob([pack[t.id]], { type: 'text/markdown' });
+                    const a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob);
+                    a.download = `${t.file}-${Date.now()}.md`;
+                    a.click();
+                  }, i * 300);
+                });
+              }}
+              className="text-xs text-primary-dark underline font-medium"
             >
-              <Copy size={16} />
-            </button>
-            <button
-              onClick={downloadMd}
-              className="glass rounded-full p-2.5 hover:bg-white text-ink-soft"
-              title="Download .md"
-            >
-              <Download size={16} />
+              ⬇️ Download semua (3 file)
             </button>
           </div>
+
+          <Markdown text={activeDoc} />
+          <p className="mt-6 text-xs text-ink-faint text-right">
+            ✨ Dibuat oleh Gemini · qodirs.my.id
+          </p>
+        </div>
+      )}
+
+      {/* Single result (mode lain) */}
+      {result && mode !== 'pack' && !isChat && (
+        <div className="glass-strong rounded-3xl p-5 sm:p-6 relative">
+          <div className="absolute top-4 right-4 flex gap-2 z-10">
+            <CopyBtn getText={() => result} />
+            <DownloadBtn text={result} filename={`${mode}-${Date.now()}`} />
+          </div>
           <Markdown text={result} />
-          {modelUsed && (
-            <p className="mt-6 text-xs text-ink-faint text-right">
-              ✨ Dibuat oleh {modelUsed} · qodirs.my.id
-            </p>
-          )}
         </div>
       )}
     </div>
