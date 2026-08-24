@@ -1,0 +1,107 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: rgba(79, 110, 247, 0.08);
+}
+
+body {
+  @apply bg-slate-50 text-ink antialiased;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(79, 110, 247, 0.06), transparent 40%),
+    radial-gradient(circle at 85% 10%, rgba(122, 144, 255, 0.08), transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(79, 110, 247, 0.05), transparent 40%);
+}
+
+/* ============ LIQUID GLASS ============ */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px var(--glass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(1.8);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 12px 40px rgba(79, 110, 247, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Tombol liquid glass dengan efek "membasah" mengikuti cursor */
+.btn-liquid {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s;
+}
+.btn-liquid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.45),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  z-index: -1;
+}
+.btn-liquid:hover::before {
+  opacity: 1;
+}
+.btn-liquid:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(79, 110, 247, 0.28);
+}
+.btn-liquid:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Kartu tilt 3D ringan */
+.tilt-card {
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease-out;
+  will-change: transform;
+}
+
+/* Blok kode markdown */
+.md-body pre {
+  @apply rounded-xl bg-slate-900 text-slate-100 p-4 overflow-x-auto text-sm my-4;
+}
+.md-body code {
+  @apply font-mono;
+}
+.md-body p code {
+  @apply bg-indigo-50 text-primary-dark px-1.5 py-0.5 rounded-md text-[0.9em];
+}
+.md-body h1 { @apply text-3xl font-bold mt-6 mb-3; }
+.md-body h2 { @apply text-2xl font-bold mt-6 mb-3; }
+.md-body h3 { @apply text-xl font-semibold mt-5 mb-2; }
+.md-body ul { @apply list-disc pl-6 my-3 space-y-1; }
+.md-body ol { @apply list-decimal pl-6 my-3 space-y-1; }
+.md-body table { @apply w-full my-4 border-collapse; }
+.md-body th { @apply bg-slate-100 font-semibold p-2 border border-slate-200 text-left; }
+.md-body td { @apply p-2 border border-slate-200; }
+.md-body blockquote { @apply border-l-4 border-primary/40 pl-4 italic text-ink-soft my-4; }
+
+/* Typing cursor saat streaming feel */
+.shimmer-text {
+  background: linear-gradient(90deg, #4f6ef7 25%, #7a90ff 50%, #4f6ef7 75%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
