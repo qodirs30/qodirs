@@ -26,12 +26,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="max-w-6xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-ink-faint">
             <p>© {new Date().getFullYear()} Qodirs · Dibuat dengan vibe coding ⚡</p>
             <a
-              href="https://saweria.co/"
+              href="/qris.jpg"
               target="_blank"
               rel="noopener"
               className="btn-liquid glass rounded-full px-4 py-1.5 font-medium text-primary-dark"
             >
-              ☕ Dukung lewat Saweria
+              ☕ Dukung via QRIS
             </a>
           </div>
         </footer>
