@@ -186,8 +186,26 @@ function HubInner() {
 
   const activeDoc = pack ? pack[activeTab] : '';
 
+  // Loading overlay full-screen biar jelas prosesnya jalan
+  const loadingOverlay = loading ? (
+    <div className="fixed inset-0 z-[100] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="glass-strong rounded-3xl p-8 max-w-sm w-full text-center">
+        <Loader2 className="animate-spin text-primary mx-auto mb-4" size={44} />
+        <p className="font-bold text-lg mb-1">
+          {mode === 'pack' ? 'Nge-generate 3 dokumen...' : 'AI lagi mikir...'}
+        </p>
+        <p className="text-sm text-ink-soft">
+          {mode === 'pack'
+            ? 'PRD + Style Guide + Design Spec dibikinin paralel. Biasanya 20–50 detik, jangan tutup halaman ya.'
+            : 'Biasanya 10–30 detik.'}
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="max-w-6xl mx-auto px-4 pt-10">
+      {loadingOverlay}
       <h1 className="text-3xl font-extrabold mb-2">Vibe Coding Hub</h1>
       <p className="text-ink-soft mb-6">
         {mode === 'pack'
@@ -259,19 +277,17 @@ function HubInner() {
 
           <div className="mt-4 flex items-center justify-between gap-3">
             {error && <p className="text-sm text-red-500">{error}</p>}
-            {loading && (
-              <p className="flex items-center gap-2 text-sm shimmer-text font-semibold">
-                <Loader2 className="animate-spin" size={16} />
-                {mode === 'pack' ? 'Nge-generate 3 dokumen... (±30 dtk)' : 'AI lagi mikir...'}
-              </p>
-            )}
             <span className="flex-1" />
             <button
               onClick={handleGenerate}
               disabled={loading || !input.trim()}
-              className="btn-liquid rounded-full bg-primary hover:bg-primary-dark disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-8 py-2.5 whitespace-nowrap"
+              className="btn-liquid rounded-full bg-primary hover:bg-primary-dark disabled:opacity-60 disabled:pointer-events-none text-white font-semibold px-8 py-2.5 whitespace-nowrap"
             >
-              {mode === 'pack' ? 'Generate 3 Dokumen ⚡' : 'Generate ⚡'}
+              {loading
+                ? '⏳ Loading...'
+                : mode === 'pack'
+                  ? 'Generate 3 Dokumen ⚡'
+                  : 'Generate ⚡'}
             </button>
           </div>
         </div>

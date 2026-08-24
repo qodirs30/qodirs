@@ -9,7 +9,7 @@ import {
   SKILL_INJECTION_NOTE,
 } from '@/lib/prompts';
 
-export const maxDuration = 120;
+export const maxDuration = 60; // max utk plan gratis Vercel (Hobby)
 
 const SYSTEMS: Record<string, string> = {
   prd: PRD_SYSTEM,
