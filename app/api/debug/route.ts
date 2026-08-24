@@ -8,7 +8,7 @@ export async function GET() {
   const mask = (k: string) => (k ? `${k.slice(0, 6)}...${k.slice(-4)} (${k.length} char)` : '(kosong)');
 
   // Cek apakah model 3.7 dikenal API: list models pakai key pertama
-  let modelCheck = 'tidak dicek (tidak ada key)';
+  let modelCheck: any = 'tidak dicek (tidak ada key)';
   const firstKey = p37[0]?.trim();
   if (firstKey) {
     try {
